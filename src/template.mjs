@@ -259,10 +259,10 @@ ${tour.reviews.length ? `
       <fieldset class="quiz__step" data-step="2" hidden>
         <legend>Кто поедет?</legend>
         <div class="opts">
-          <label class="opt"><input type="radio" name="crew" value="Пара"><span>Мы вдвоём</span></label>
-          <label class="opt"><input type="radio" name="crew" value="Двое друзей"><span>Двое друзей</span></label>
-          <label class="opt"><input type="radio" name="crew" value="Несколько экипажей"><span>Несколько машин, компанией</span></label>
-          <label class="opt"><input type="radio" name="crew" value="Корпоративная группа"><span>Группа от компании</span></label>
+          <label class="opt"><input type="radio" name="crew" value="Один / одна"><span>Я один / одна</span></label>
+          <label class="opt"><input type="radio" name="crew" value="Вдвоём"><span>Мы вдвоём</span></label>
+          <label class="opt"><input type="radio" name="crew" value="3 человека и больше"><span>Нас трое и больше</span></label>
+          <label class="opt"><input type="radio" name="crew" value="Корпоративная группа"><span>Корпоративная поездка</span></label>
         </div>
       </fieldset>
 
@@ -299,7 +299,7 @@ ${tour.reviews.length ? `
       <details><summary>Можно поехать одному или втроём?</summary><p>Программа рассчитана на машину с двумя участниками. Для другого состава ${esc(cfg.manager)} подберёт вариант.</p></details>
       <details><summary>${esc(tour.experienceQ || 'Нужен ли особый опыт вождения?')}</summary><p>Нет. В первый вечер проводим брифинг по безопасности, маршрут проверен командой заранее, рядом с колонной едет техподдержка.</p></details>
       <details><summary>Как бронировать и платить?</summary><p>Заключаем договор с туроператором из федерального реестра (${esc(cfg.registry)}). Условия оплаты и отмены прописаны в договоре — пришлём его вместе с программой.</p></details>
-      <details><summary>Можно забронировать весь заезд для своей компании?</summary><p>Да. Выберите «Группа от компании» в форме выше или позвоните: ${esc(cfg.phone)}.</p></details>
+      <details><summary>Можно забронировать весь заезд для своей компании?</summary><p>Да. Выберите «Корпоративная поездка» в форме выше или позвоните: ${esc(cfg.phone)}.</p></details>
     </div>
   </div>
 </section>
