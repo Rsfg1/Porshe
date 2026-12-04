@@ -21,11 +21,16 @@ const plural = (n, one, few, many) => {
   return many;
 };
 
-const messengerLinks = (cfg, cls) => {
+// draft message for WhatsApp/Telegram buttons: the manager sees which tour the person came from
+const draftText = (tour) => `Здравствуйте! Пишу с сайта, интересует автотур «${tour.name}». Расскажите, пожалуйста, про свободные даты и программу.`;
+const withText = (url, text) => `${url}${url.includes('?') ? '&' : '?'}text=${encodeURIComponent(text)}`;
+
+const messengerLinks = (cfg, cls, tour) => {
   const m = cfg.messengers;
+  const t = tour && tour.name ? draftText(tour) : '';
   return [
-    m.whatsapp && `<a class="${cls}" href="${esc(m.whatsapp)}" data-goal="messenger_wa" target="_blank" rel="noopener">WhatsApp</a>`,
-    m.telegram && `<a class="${cls}" href="${esc(m.telegram)}" data-goal="messenger_tg" target="_blank" rel="noopener">Telegram</a>`,
+    m.whatsapp && `<a class="${cls}" href="${esc(t ? withText(m.whatsapp, t) : m.whatsapp)}" data-goal="messenger_wa" target="_blank" rel="noopener">WhatsApp</a>`,
+    m.telegram && `<a class="${cls}" href="${esc(t ? withText(m.telegram, t) : m.telegram)}" data-goal="messenger_tg" target="_blank" rel="noopener">Telegram</a>`,
     m.max && `<a class="${cls}" href="${esc(m.max)}" data-goal="messenger_max" target="_blank" rel="noopener">MAX</a>`,
   ].filter(Boolean).join('');
 };
@@ -103,7 +108,7 @@ ${tour.theme === 'glacier' ? `<section class="g-hero" aria-labelledby="g-title">
       <p class="g-lead">${esc(tour.lead)}</p>
       <div class="hero__cta">
         <a class="btn btn--signal" href="#lead" data-goal="cta_hero">Получить программу</a>
-        ${messengerLinks(cfg, 'btn btn--ghost')}
+        ${messengerLinks(cfg, 'btn btn--ghost', tour)}
       </div>
       <dl class="g-facts">
         ${tour.showPrice
@@ -132,7 +137,7 @@ ${tour.theme === 'glacier' ? `<section class="g-hero" aria-labelledby="g-title">
     </dl>
     <div class="hero__cta">
       <a class="btn btn--signal" href="#lead" data-goal="cta_hero">Получить программу</a>
-      ${messengerLinks(cfg, 'btn btn--ghost')}
+      ${messengerLinks(cfg, 'btn btn--ghost', tour)}
     </div>
   </div>
 </section>`}
