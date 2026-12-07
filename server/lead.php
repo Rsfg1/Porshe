@@ -106,4 +106,17 @@ $lines[] = $utm ? 'UTM: ' . implode(', ', array_map(fn($k, $v) => "$k=$v", array
 [$nc] = amo($cfg, 'POST', "/api/v4/leads/$leadId/notes", [['note_type' => 'common', 'params' => ['text' => implode("\n", $lines)]]]);
 if ($nc < 200 || $nc >= 300) error_log("dt-lead note failed $leadId $nc");
 
+// ChatPlace: человек пришёл по ссылке из бота Instagram (cp = его clientId) → вебхук ставит тег и пишет lead_phone,
+// и бот не шлёт ему дожим. URL вебхука — вне папки сайта: ~/private/dt_cp_hook.php (return 'https://api.chatplace.io/hooks/...').
+$cp = strtolower(trim((string)($d['cp'] ?? '')));
+if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $cp) && is_file($home . '/private/dt_cp_hook.php')) {
+    $c = curl_init(require $home . '/private/dt_cp_hook.php');
+    curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => json_encode(['clientId' => $cp, 'phone' => $phone, 'tour' => $tour])]);
+    curl_exec($c);
+    $hc = curl_getinfo($c, CURLINFO_HTTP_CODE);
+    if ($hc < 200 || $hc >= 300) error_log("dt-lead chatplace hook $hc");
+}
+
 out(200, true);

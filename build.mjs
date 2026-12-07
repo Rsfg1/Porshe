@@ -59,5 +59,5 @@ if (cfg.siteUrl) {
   const day = new Date().toISOString().slice(0, 10);
   const urls = tours.filter((t) => !t.extends && !(cfg.closedTours || {})[t.slug]).map((t) => `<url><loc>${cfg.siteUrl}/${t.slug}/</loc><lastmod>${day}</lastmod></url>`);
   await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
-  await writeFile('dist/robots.txt', `User-agent: *\nDisallow: /lead.php\nClean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&gclid\n\nSitemap: ${cfg.siteUrl}/sitemap.xml\n`);
+  await writeFile('dist/robots.txt', `User-agent: *\nDisallow: /lead.php\nClean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&gclid&cp\n\nSitemap: ${cfg.siteUrl}/sitemap.xml\n`);
 }

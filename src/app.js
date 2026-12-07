@@ -72,6 +72,16 @@
       if (Object.keys(utm).length) sessionStorage.setItem('dt_utm', JSON.stringify(utm));
       else utm = JSON.parse(sessionStorage.getItem('dt_utm') || '{}') || {};
     } catch (e) {}
+    // cp — ID подписчика из бота ChatPlace (ссылка из Instagram); держим 7 дней, чтобы после заявки бот не слал дожим
+    var cp = '';
+    try {
+      var cpUrl = new URLSearchParams(location.search).get('cp') || '';
+      if (/^[0-9a-f-]{36}$/i.test(cpUrl)) { cp = cpUrl; localStorage.setItem('dt_cp', JSON.stringify({ v: cp, t: Date.now() })); }
+      else {
+        var cpSaved = JSON.parse(localStorage.getItem('dt_cp') || 'null');
+        if (cpSaved && Date.now() - cpSaved.t < 7 * 864e5) cp = cpSaved.v;
+      }
+    } catch (e) {}
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -93,7 +103,8 @@
         phone: data.get('phone'),
         page: location.href,
         consent: true,
-        utm: utm
+        utm: utm,
+        cp: cp
       };
 
       var finish = function () {
