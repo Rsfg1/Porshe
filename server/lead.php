@@ -72,12 +72,26 @@ function amo($cfg, $method, $path, $body = null) {
     return [$code, $res ? json_decode($res, true) : null];
 }
 
+// Контакт с этим номером уже есть → новая сделка на него, без дубля контакта. Иначе Wazzup привязывает чат к старому контакту
+// и заводит лишнюю сделку в «Неразобранном» (тест 08.12). Несколько контактов с номером → самый старый (его же берёт Wazzup).
+$existing = 0;
+[$qc, $qr] = amo($cfg, 'GET', '/api/v4/contacts?limit=25&query=' . urlencode(substr($digits, 1)));
+if ($qc === 200) foreach ($qr['_embedded']['contacts'] ?? [] as $c)
+    foreach ($c['custom_fields_values'] ?? [] as $f) if (($f['field_code'] ?? '') === 'PHONE')
+        foreach ($f['values'] ?? [] as $v) {
+            $vd = preg_replace('/\D/', '', (string)$v['value']);
+            if (strlen($vd) === 10) $vd = '7' . $vd;
+            if (strlen($vd) === 11 && $vd[0] === '8') $vd = '7' . substr($vd, 1);
+            if ($vd === $digits && ($existing === 0 || (int)$c['id'] < $existing)) $existing = (int)$c['id'];
+        }
+$contact = $existing ? ['id' => $existing] : ['first_name' => $name, 'custom_fields_values' => [
+    ['field_code' => 'PHONE', 'values' => [['value' => $phone, 'enum_code' => 'MOB']]]]];
+
 $lead = [
     'name' => "Сайт: $tourName ($src)",
     '_embedded' => [
         'tags' => [['name' => $cfg['tag'] ?? 'сайт-туры'], ['name' => 'тур: ' . $tourName]],
-        'contacts' => [['first_name' => $name, 'custom_fields_values' => [
-            ['field_code' => 'PHONE', 'values' => [['value' => $phone, 'enum_code' => 'MOB']]]]]],
+        'contacts' => [$contact],
     ],
 ];
 if (!empty($cfg['pipeline'])) $lead['pipeline_id'] = (int)$cfg['pipeline'];
@@ -96,11 +110,12 @@ if ($code === 400 && $cf) {                          // поле UTM не най
 if ($code < 200 || $code >= 300 || empty($res[0]['id'])) { error_log("dt-lead amo error $code"); out(502, false); }
 $leadId = $res[0]['id'];
 
-$lines = ["Заявка с сайта (посадочная страница тура «{$tourName}»)",
+$lines = ["Заявка с сайта (посадочная страница тура «{$tourName}»)" . ($existing ? '. Контакт с этим номером уже был в амо, сделка привязана к нему' : ''),
     'Дата заезда: ' . (clean($d['departure'] ?? '', 80) ?: 'не выбрана'),
     'Кто едет: ' . (clean($d['crew'] ?? '', 80) ?: 'не указано'),
     'Где удобнее связаться: ' . (clean($d['channel'] ?? '', 40) ?: 'не указано'),
     'Страница: ' . clean($d['page'] ?? '', 400)];
+if ($existing) $lines[] = 'Имя в форме: ' . $name;
 $lines[] = $utm ? 'UTM: ' . implode(', ', array_map(fn($k, $v) => "$k=$v", array_keys($utm), $utm))
                 : 'UTM: нет (прямой заход или органика)';
 [$nc] = amo($cfg, 'POST', "/api/v4/leads/$leadId/notes", [['note_type' => 'common', 'params' => ['text' => implode("\n", $lines)]]]);
