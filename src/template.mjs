@@ -276,6 +276,7 @@ ${tour.reviews.length ? `
         <div class="opts opts--row">
           ${leadChannels.map((c, i) => `<label class="opt"><input type="radio" name="channel" value="${c}"${i === 0 ? ' checked' : ''}><span>${c}</span></label>`).join('')}
         </div>
+        <label class="field field--tg" hidden><span>Ник в Telegram, если есть</span><input name="tg" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@ваш_ник" maxlength="45"><small class="field__hint">Telegram → Настройки → Имя пользователя. Можно пропустить</small></label>
         <label class="field"><span>Имя</span><input name="name" autocomplete="given-name" required></label>
         <label class="field"><span>Телефон</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7" required></label>
         <label class="consent"><input type="checkbox" name="consent" required> <span>Согласен на обработку персональных данных по <a href="${esc(cfg.privacyUrl)}" target="_blank" rel="noopener">политике обработки персональных данных</a></span></label>

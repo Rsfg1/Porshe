@@ -353,6 +353,8 @@ ul, ol { padding: 0; list-style: none; }
   background: var(--night-2); border: 1.5px solid rgba(159, 180, 190, .35); border-radius: 0;
 }
 .field input:focus { border-color: var(--snow); outline: none; }
+.field[hidden] { display: none; }
+.field__hint { display: block; margin-top: 6px; font-size: 13px; line-height: 1.4; color: #9FB0B6; }
 .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.45; color: #C6D0D4; margin: 6px 0 20px; }
 .consent input { margin-top: 2px; accent-color: var(--signal); width: 18px; height: 18px; flex: none; }
 .quiz__error { color: #FF9C94; font-size: 16px; margin-bottom: 14px; }

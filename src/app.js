@@ -49,6 +49,14 @@
       var from = current;
       advanceTimer = setTimeout(function () { if (current === from && current < steps.length - 1) show(current + 1); }, 220);
     };
+    // ник Telegram: поле видно, только если выбран Telegram (Wazzup узнаёт клиента по нику, если номер в Telegram скрыт)
+    var tgField = form.querySelector('.field--tg');
+    var syncTg = function () {
+      var ch = form.querySelector('input[name=channel]:checked');
+      if (tgField) tgField.hidden = !(ch && ch.value === 'Telegram');
+    };
+    form.addEventListener('change', function (e) { if (e.target.name === 'channel') syncTg(); });
+    syncTg();
     form.addEventListener('change', onPick);
     form.addEventListener('input', onPick);
     next.addEventListener('click', function () { if (!next.disabled && current < steps.length - 1) show(current + 1); });
@@ -87,7 +95,9 @@
       e.preventDefault();
       var data = new FormData(form);
       var phoneDigits = String(data.get('phone') || '').replace(/\D/g, '');
+      var tg = data.get('channel') === 'Telegram' ? String(data.get('tg') || '').trim().replace(/^(https?:\/\/)?(t\.me|telegram\.me)\//i, '').replace(/^@/, '') : '';
       var problem =
+        tg && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(tg) ? 'Ник в Telegram: латинские буквы, цифры и _, от 5 символов. Или оставьте поле пустым.' :
         !String(data.get('name') || '').trim() ? 'Укажите имя.' :
         phoneDigits.length < 10 ? 'Проверьте телефон: нужно 10–11 цифр.' :
         !data.get('consent') ? 'Отметьте согласие на обработку данных.' : '';
@@ -99,6 +109,7 @@
         departure: data.get('departure') || '',
         crew: data.get('crew') || '',
         channel: data.get('channel') || '',
+        tg: tg,
         name: data.get('name'),
         phone: data.get('phone'),
         page: location.href,

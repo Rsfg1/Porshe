@@ -55,6 +55,11 @@ if (strlen($digits) === 10) $digits = '7' . $digits;
 if (strlen($digits) === 11 && $digits[0] === '8') $digits = '7' . substr($digits, 1);
 $phone = '+' . $digits;
 
+// ник Telegram из квиза (необязательный, только при выборе Telegram) → поле Wazzup «TelegramUsername_WZ» контакта:
+// по нему Wazzup узнаёт клиента, даже если номер в Telegram скрыт, и кладёт переписку в эту сделку (09.12)
+$tgNick = preg_replace('~^(https?://)?(t\.me|telegram\.me)/|^@~i', '', trim((string)($d['tg'] ?? '')));
+if (!preg_match('/^[A-Za-z][A-Za-z0-9_]{4,31}$/', $tgNick)) $tgNick = '';
+const TG_FIELD = 835869;                                  // id поля «TelegramUsername_WZ» в амо DT (создал Wazzup)
 $tour = clean($d['tour'] ?? '', 60);
 $tourName = $TOURS[$tour] ?? $tour;
 $utmIn = is_array($d['utm'] ?? null) ? $d['utm'] : [];
@@ -86,6 +91,7 @@ if ($qc === 200) foreach ($qr['_embedded']['contacts'] ?? [] as $c)
         }
 $contact = $existing ? ['id' => $existing] : ['first_name' => $name, 'custom_fields_values' => [
     ['field_code' => 'PHONE', 'values' => [['value' => $phone, 'enum_code' => 'MOB']]]]];
+if ($tgNick && !$existing) $contact['custom_fields_values'][] = ['field_id' => TG_FIELD, 'values' => [['value' => '@' . $tgNick]]];
 
 $lead = [
     'name' => "Сайт: $tourName ($src)",
@@ -107,13 +113,22 @@ if ($code === 400 && $cf) {                          // поле UTM не най
     unset($lead['custom_fields_values']);
     [$code, $res] = amo($cfg, 'POST', '/api/v4/leads/complex', [$lead]);
 }
+if ($code === 400 && $tgNick && !$existing) {               // поле ника не приняли — заявка важнее, без него
+    array_pop($lead['_embedded']['contacts'][0]['custom_fields_values']);
+    [$code, $res] = amo($cfg, 'POST', '/api/v4/leads/complex', [$lead]);
+}
 if ($code < 200 || $code >= 300 || empty($res[0]['id'])) { error_log("dt-lead amo error $code"); out(502, false); }
+if ($tgNick && $existing) {                                  // старый контакт: дописываем ник
+    [$pc] = amo($cfg, 'PATCH', "/api/v4/contacts/$existing", ['custom_fields_values' => [['field_id' => TG_FIELD, 'values' => [['value' => '@' . $tgNick]]]]]);
+    if ($pc !== 200) error_log("dt-lead tg field $pc");
+}
 $leadId = $res[0]['id'];
 
 $lines = ["Заявка с сайта (посадочная страница тура «{$tourName}»)" . ($existing ? '. Контакт с этим номером уже был в амо, сделка привязана к нему' : ''),
     'Дата заезда: ' . (clean($d['departure'] ?? '', 80) ?: 'не выбрана'),
     'Кто едет: ' . (clean($d['crew'] ?? '', 80) ?: 'не указано'),
     'Где удобнее связаться: ' . (clean($d['channel'] ?? '', 40) ?: 'не указано'),
+    ...($tgNick ? ['Ник в Telegram: @' . $tgNick] : []),
     'Страница: ' . clean($d['page'] ?? '', 400)];
 if ($existing) $lines[] = 'Имя в форме: ' . $name;
 $lines[] = $utm ? 'UTM: ' . implode(', ', array_map(fn($k, $v) => "$k=$v", array_keys($utm), $utm))
