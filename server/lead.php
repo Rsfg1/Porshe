@@ -124,22 +124,29 @@ if ($tgNick && $existing) {                                  // старый к�
 }
 $leadId = $res[0]['id'];
 
+$cp = strtolower(trim((string)($d['cp'] ?? '')));
+$cpOk = (bool)preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $cp);
 $lines = ["Заявка с сайта (посадочная страница тура «{$tourName}»)" . ($existing ? '. Контакт с этим номером уже был в амо, сделка привязана к нему' : ''),
     'Дата заезда: ' . (clean($d['departure'] ?? '', 80) ?: 'не выбрана'),
     'Кто едет: ' . (clean($d['crew'] ?? '', 80) ?: 'не указано'),
     'Где удобнее связаться: ' . (clean($d['channel'] ?? '', 40) ?: 'не указано'),
     ...($tgNick ? ['Ник в Telegram: @' . $tgNick] : []),
-    'Страница: ' . clean($d['page'] ?? '', 400)];
+    'Страница: ' . clean($d['page'] ?? '', 400),
+    ...($cpOk ? ['Пришёл по ссылке из бота Instagram (ChatPlace)'] : [])];
 if ($existing) $lines[] = 'Имя в форме: ' . $name;
 $lines[] = $utm ? 'UTM: ' . implode(', ', array_map(fn($k, $v) => "$k=$v", array_keys($utm), $utm))
                 : 'UTM: нет (прямой заход или органика)';
 [$nc] = amo($cfg, 'POST', "/api/v4/leads/$leadId/notes", [['note_type' => 'common', 'params' => ['text' => implode("\n", $lines)]]]);
 if ($nc < 200 || $nc >= 300) error_log("dt-lead note failed $leadId $nc");
 
+// ник Instagram по ChatPlace (09.12): ChatPlace отвечает от 1 до 30 с, поэтому ищем в фоне, ~/dt_direct/cp_insta.php
+// допишет в сделку «Инстаграм: @ник»; уведомление amo_hook.php ждёт эту строку до минуты
+if ($cpOk && is_file($home . '/dt_direct/cp_insta.php'))
+    exec('setsid /usr/bin/php ' . escapeshellarg($home . '/dt_direct/cp_insta.php') . ' ' . (int)$leadId . ' ' . escapeshellarg($cp) . ' > /dev/null 2>&1 < /dev/null &');
+
 // ChatPlace: человек пришёл по ссылке из бота Instagram (cp = его clientId) → вебхук ставит тег и пишет lead_phone,
 // и бот не шлёт ему дожим. URL вебхука — вне папки сайта: ~/private/dt_cp_hook.php (return 'https://api.chatplace.io/hooks/...').
-$cp = strtolower(trim((string)($d['cp'] ?? '')));
-if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $cp) && is_file($home . '/private/dt_cp_hook.php')) {
+if ($cpOk && is_file($home . '/private/dt_cp_hook.php')) {
     $c = curl_init(require $home . '/private/dt_cp_hook.php');
     curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5,
         CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
