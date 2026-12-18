@@ -21,13 +21,17 @@ const plural = (n, one, few, many) => {
   return many;
 };
 
-// draft message for WhatsApp/Telegram buttons: the manager sees which tour the person came from
-const draftText = (tour) => `Здравствуйте! Пишу с сайта, интересует автотур «${tour.name}». Расскажите, пожалуйста, про свободные даты и программу.`;
+// draft message for WhatsApp/Telegram buttons: texts per tour in site.config.json "messengerDrafts" (A/B variants use the main tour's text, "default" = no tour)
+const draftText = (cfg, tour) => {
+  const d = cfg.messengerDrafts || {};
+  const slug = tour && (tour.extends || tour.slug);
+  return (slug && d[slug]) || d.default || '';
+};
 const withText = (url, text) => `${url}${url.includes('?') ? '&' : '?'}text=${encodeURIComponent(text)}`;
 
 const messengerLinks = (cfg, cls, tour) => {
   const m = cfg.messengers;
-  const t = tour && tour.name ? draftText(tour) : '';
+  const t = draftText(cfg, tour);
   return [
     m.whatsapp && `<a class="${cls}" href="${esc(t ? withText(m.whatsapp, t) : m.whatsapp)}" data-goal="messenger_wa" target="_blank" rel="noopener">WhatsApp</a>`,
     m.telegram && `<a class="${cls}" href="${esc(t ? withText(m.telegram, t) : m.telegram)}" data-goal="messenger_tg" target="_blank" rel="noopener">Telegram</a>`,
